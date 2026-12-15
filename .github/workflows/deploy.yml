@@ -37,7 +37,7 @@ jobs:
         run: npm ci --no-audit --no-fund
       - name: Build
         if: env.ACTION == 'deploy'
-        run: npm run build
+        run: npm run typecheck && npm run build
       - name: Pack
         if: env.ACTION == 'deploy'
         run: |

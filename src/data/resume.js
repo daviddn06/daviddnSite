@@ -1,18 +1,10 @@
-/* The resume, as an article on the screen (opened at /cv/ or from the
-   chat, beside it like a project). Transcribed from public/resume.pdf,
+/* The resume as text, read by search engines and screen readers on /cv/,
+   where the page shows the PDF itself. Transcribed from public/resume.pdf,
    which stays the source: update both together. The phone number on the
    PDF is left out here. `{ role }` is an entry's title line, `{ list }`
    its points. */
 
 export const resume = {
-  slug: 'cv',
-  name: 'Resume',
-  role: 'David (Vinh) Nguyen',
-  when: 'daviddn@usc.edu',
-  line: 'Business at USC Marshall with a minor in Design for Digital Experiences. Founding product engineer at ShoSoft AI.',
-  url: 'https://daviddn.dev/resume.pdf',
-  tile: { type: 'image', src: '/og.jpg', w: 1200, h: 630 },
-  shots: [],
   body: [
     { h: 'Professional experience' },
     { role: ['ShoSoft AI, Los Angeles', 'Founding Product Engineer, May 2026 to present'] },

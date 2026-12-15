@@ -1,710 +1,553 @@
-/* daviddn.dev. The whole page is an old CRT: a dark cabinet edge, and
-   the tube filling the window. On the glass, like a TV's on screen
-   display, David's name, a line and the channels (his work). Behind them
-   the colour field (crt.ts). The article lies under the field and is
-   revealed by it; it takes as much width as it needs and the field keeps
-   a strip. Text on the glass glows a little and is crossed by the same
-   scanlines as the picture. One type size, one link colour, one curve.
-   Motion is off for reduced motion. */
+/* daviddn.dev. Paper, ink, one typeface, and colour only from the work.
 
-:root {
-  --cabinet: #050608;
-  --screen: #0a0d13;
-  --panel: var(--screen);
-  --ink: #e6edf8;
-  --muted: #a3aec2;
-  /* quieter text that still reads over the picture: phosphor stays
-     bright, hierarchy comes from size and weight */
-  --soft: rgba(236, 242, 252, 0.93);
-  --link: #8db8ff;
-  --line: rgba(233, 238, 246, 0.08);
-  /* phosphor. Headings bloom a little; body text only gets a tight dark
-     edge from the beam, so long reading stays crisp */
-  --glow: 0 0 1px rgba(210, 225, 255, 0.35), 0 0 8px rgba(140, 185, 255, 0.22), 0 0 1.5px rgba(2, 5, 14, 0.6);
-  --body-glow: 0 0 1.5px rgba(2, 5, 14, 0.65);
-  /* the scanlines over HTML are lighter than the picture's own */
-  --scanline: rgba(0, 0, 0, 0.13);
-  --grille: 0.035;
-  /* phosphor lines and outlines drawn on the picture */
-  --rule: rgba(200, 220, 255, 0.24);
-  --sans: 'Libre Franklin', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  /* Motion, one quiet language (2026-10-11, David: small, quick, quiet).
-     Hover and press up to --t-micro, small things (bubbles, cards,
-     menus, rows) --t-small, layout changes --t-medium; only the
-     picture's colour, which is ambient, takes --t-ambient. Entering
-     eases out, leaving eases in. Nothing travels more than about 12px;
-     staggers are 30ms or less. Transform and opacity only. */
-  --t-micro: 140ms;
-  --t-small: 220ms;
-  --t-medium: 320ms;
-  --t-ambient: 500ms;
-  --ease-out: cubic-bezier(0.2, 0, 0, 1);
-  --ease-in: cubic-bezier(0.4, 0, 1, 1);
-  /* the older names, kept as aliases of the scale */
-  --ease: var(--ease-out);
-  --quick: var(--t-micro);
-  --calm: var(--t-small);
-  --slow: var(--t-medium);
-  /* the picture's edge sweeping across, as crt.ts's WIPE */
-  --sweep: var(--t-medium);
-  /* a switch from one project to another, App.tsx's SWITCH (the
-     article's part; the picture's tint and logo take 560ms) */
-  --switch: var(--t-medium);
-  --ease-io: var(--ease-in);
-  /* a brand's colour arriving, alongside the picture's 900ms blend */
-  --brand: var(--t-ambient);
-  --pad: 14px;
-  --radius: 26px;
-  /* the guide's panel, inset from the tube's edge; everything else on
-     the screen lines up to the right of it */
-  --inset: 24px;
-  --panel-w: 296px;
-  --side: calc(var(--panel-w) + 2 * var(--inset));
-  /* the scanline pitch, set by the screen to match its own lines */
-  --scan: 3px;
-  /* An open project splits the screen beside the guide: the article
-     takes a reading column (about 48% of the room, 460 to 680px, so its
-     text keeps a measure near 620px and screenshots match it), and the
-     chat panel takes the rest, never under 400px on desktop. */
-  --room: calc(100vw - 2 * var(--pad) - var(--side));
-  --col: clamp(340px, min(calc(var(--room) * 0.48), calc(var(--room) - 400px)), 680px);
-  /* the top of the panel, where the project's logo glows */
-  --logo-zone: 196px;
-  color-scheme: dark;
+   Space comes in steps of 8. Two left edges, the rail's and the page's,
+   and everything sits on one of them. Four sizes of type: the headline,
+   20, 16 and 14. One way of settling (--ease), in lib.ts too. */
+
+@font-face {
+  font-family: 'Hanken Grotesk';
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('../assets/fonts/hanken-grotesk-latin-wght-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2190-2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+/* only for phở, and only fetched where it is written */
+@font-face {
+  font-family: 'Hanken Grotesk';
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('../assets/fonts/hanken-grotesk-vietnamese-wght-normal.woff2') format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0309, U+0323, U+1EA0-1EF9, U+20AB;
 }
 
-@media (prefers-color-scheme: light) {
+/* the page's two edges, drawn faintly the whole height of the window,
+   over a little grain so the ground reads as paper, not flat colour */
+.air { position: fixed; z-index: -1; inset: 0; overflow: hidden; pointer-events: none; }
+.air i {
+  position: absolute; left: -20%; top: -30%; width: 90vw; height: 90vw; border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(255 255 255 / 0.7), transparent);
+  animation: drift 48s ease-in-out infinite alternate;
+}
+@keyframes drift { to { transform: translate(60vw, 40vh); } }
+.air b { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--fill); overflow: hidden; }
+.air b:nth-of-type(1) { left: calc(var(--side) - 48px); }
+.air b:nth-of-type(3) { left: calc(var(--left) - 40px); }  /* between the menu and the page */
+.air b:nth-of-type(2) { left: calc(var(--side) + var(--frame) + 48px); }
+.air b::after {
+  content: ''; position: absolute; left: 0; width: 1px; height: 160px; top: -160px;
+  background: linear-gradient(transparent, var(--line), transparent);
+  animation: glint 14s linear infinite;
+}
+.air b:nth-of-type(2)::after { animation-delay: -7s; }
+.air b:nth-of-type(3)::after { animation-delay: -11s; }
+@keyframes glint { 0% { top: -160px; } 40%, 100% { top: 100%; } }
+@media (prefers-color-scheme: dark) { .air i { background: radial-gradient(closest-side, rgb(255 255 255 / 0.035), transparent); } }
+@media (max-width: 899px) { .air b { display: none; } }
+body::after {
+  content: ''; position: fixed; z-index: -1; inset: 0; pointer-events: none;
+  background: var(--noise) 0 0 / 180px; opacity: 0.05;
+}
+@media (prefers-color-scheme: dark) { body::after { filter: invert(1); opacity: 0.04; } }
+
+/* nothing pushes the page aside any more; --push stays 0 */
+@property --push { syntax: '<length>'; inherits: true; initial-value: 0px; }
+
+:root {
+  color-scheme: light dark;
+  /* greys are ink let through */
+  --ground: #f7f7f5;
+  --paper: #fdfdfc;
+  --ink: #161615;
+  --soft: rgb(22 22 21 / 0.68);
+  --faint: rgb(22 22 21 / 0.52);   /* at headline size only */
+  --line: rgb(22 22 21 / 0.12);
+  --fill: rgb(22 22 21 / 0.06);
+  --edge: rgb(0 0 0 / 0.08);
+
+  /* a frame in the middle of the window, with room on both sides */
+  --gap: 48px;
+  /* the menu and the page sit together in the middle, room on both sides */
+  --frame: min(1200px, calc(100vw - var(--push) - 2 * var(--gap)));
+  --side: calc((100vw - var(--push) - var(--frame)) / 2);   /* the frame's left edge, where the menu is */
+  --left: calc(var(--side) + 256px);                         /* the page's left edge */
+  --col: calc(var(--frame) - 256px);                         /* the page's width */
+  --top: 152px;                                         /* where a page begins */
+  --text: 600px;
+  --head: clamp(32px, 2.9vw, 42px);
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.35' numOctaves='1' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1.4 -.35'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+@media (prefers-color-scheme: dark) {
   :root {
-    --cabinet: #cfd5de;
-    --screen: #eef1f6;
-    --ink: #121821;
-    --muted: #4e586a;
-    --soft: #151c28;
-    --link: #2a5dcc;
-    --line: rgba(18, 24, 33, 0.09);
-    /* a lit room: dark text on a bright picture, a soft light halo */
-    --glow: 0 0 1.5px rgba(255, 255, 255, 0.75), 0 0 10px rgba(255, 255, 255, 0.45);
-    --body-glow: 0 0 1.5px rgba(255, 255, 255, 0.8);
-    --scanline: rgba(30, 40, 60, 0.05);
-    --grille: 0.02;
-    --rule: rgba(18, 24, 33, 0.18);
-    color-scheme: light;
+    --ground: #141413;
+    --paper: #191918;
+    --ink: #f2f2ef;
+    --soft: rgb(242 242 239 / 0.7);
+    --faint: rgb(242 242 239 / 0.54);
+    --line: rgb(242 242 239 / 0.14);
+    --fill: rgb(242 242 239 / 0.08);
+    --edge: rgb(255 255 255 / 0.1);
   }
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
-
+html { -webkit-text-size-adjust: 100%; background: var(--ground); scrollbar-gutter: stable; }
 body {
   margin: 0;
-  background: var(--cabinet);
   color: var(--ink);
-  font-family: var(--sans);
-  font-size: 15px;
-  line-height: 24px;
-  font-weight: 500;
+  font: 400 16px/24px 'Hanken Grotesk', system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  overflow-x: clip;
 }
-
-img, video { display: block; max-width: 100%; }
-h1, h2, p, figure { margin: 0; }
-ul { margin: 0; padding: 0; list-style: none; }
+h1, h2, h3, p, ul, ol, dl, dd, figure { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+h1, h2, h3 { font: inherit; }
 a { color: inherit; text-decoration: none; }
-button { font: inherit; color: inherit; }
-::selection { background: var(--link); color: var(--screen); }
+img, video { display: block; max-width: 100%; height: auto; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; border-radius: 4px; }
+main:focus { outline: none; }
+::selection { background: var(--ink); color: var(--paper); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.skip { position: fixed; left: var(--gap); top: -60px; z-index: 30; padding: 8px 16px; background: var(--ink); color: var(--paper); }
+.skip:focus { top: 16px; }
+.icon { flex: none; display: block; }
+.mark { flex: none; display: inline-grid; }
+.mark svg { width: 100%; height: 100%; fill: currentColor; display: block; }
 
-/* The set. The cabinet is only a thin dark edge; the tube is the window. */
+/* ---------- the rail ---------- */
 
-.stage { position: fixed; inset: 0; padding: var(--pad); }
-.tube {
-  position: relative;
-  height: 100%;
-  overflow: hidden;
-  border-radius: var(--radius);
-  background: var(--screen);
-  isolation: isolate;
-}
-
-/* Everything on the screen that is HTML lives in two layers that bend
-   with the glass (warp.ts): `.under` holds the article, beneath the
-   picture, `.over` holds the guide, the chat and the scanlines, drawn
-   into it. They bend once the curve is ready; without script they sit
-   flat. */
-.under, .over { position: absolute; inset: 0; pointer-events: none; }
-/* WebKit places a filter's coordinates at the layer's visible overflow,
-   not its box, so anything poking past the edge (a glow, a shadow) would
-   shift the whole curve; clipping each layer to its own box keeps the
-   bend registered with the picture in every engine */
-.under, .over { overflow: hidden; }
-/* clip, where supported, also stops the browser scrolling these layers to show a
-   focused box or a row (hidden still lets it), which shifted the whole guide
-   and chat up under the tube's top edge */
-@supports (overflow: clip) { .under, .over { overflow: clip; } }
-/* the layers pass clicks through; the article itself takes them, and its scroll */
-.under .article { pointer-events: auto; }
-.under { z-index: 0; }
-.over { z-index: 2; }
-:is(html.curved, .tube[data-curved]) .on-glass { filter: url(#crt-warp); }
-/* the article's layer bends only over the article's column (warp.ts) */
-:is(html.curved, .tube[data-curved]) .under.on-glass { filter: url(#crt-warp-under); }
-/* while anything on the tube moves, and on a machine that cannot keep up (the
-   screen's governor marks the tube `data-lite`), the curve without its
-   softening (warp.ts) */
-:is(html.curved, .tube[data-curved]) .tube:is([data-moving], [data-lite]) .on-glass, .tube[data-curved]:is([data-moving], [data-lite]) .on-glass { filter: url(#crt-warp-fast); }
-:is(html.curved, .tube[data-curved]) .tube:is([data-moving], [data-lite]) .under.on-glass, .tube[data-curved]:is([data-moving], [data-lite]) .under.on-glass { filter: url(#crt-warp-under-fast); }
-/* the chat panel's box beside an open project, only to tell the picture
-   where to calm down (crt.ts reads `data-calm`); it draws nothing */
-/* the split's single source of truth, measured by App.tsx */
-.split { position: absolute; left: var(--side); top: 0; width: var(--col); height: 0; visibility: hidden; pointer-events: none; }
-.dock-calm { position: absolute; left: calc(var(--side) + var(--col) + 24px); right: 24px; top: 64px; bottom: 18px; pointer-events: none; }
-@media (max-width: 999px) { .dock-calm { display: none; } }
-/* With nothing open the WebGL picture is opaque over the whole tube
-   (crt.ts marks the tube `data-gl`), so once it has swept back over the
-   article the under layer is out of sight, and the browser need not
-   bend it every frame. It is back the moment a project opens. */
-.tube[data-gl] .under { transition: visibility 0s; }
-.stage:not(.is-open) .tube[data-gl] .under { visibility: hidden; transition: visibility 0s linear var(--sweep); }
-
-/* the same scanlines as the picture, and a faint aperture grille, over
-   every line of text */
-.lines {
-  position: absolute;
-  inset: 0;
-  z-index: 9;
-  pointer-events: none;
-  background:
-    repeating-linear-gradient(to bottom, var(--scanline) 0 1px, transparent 1px var(--scan)),
-    repeating-linear-gradient(to right, rgba(255, 60, 60, var(--grille)) 0 1px, rgba(60, 255, 120, var(--grille)) 1px 2px, rgba(70, 110, 255, var(--grille)) 2px 3px);
-}
-
-/* The glass itself, flat over everything: the tube's edge falling into
-   shadow, the corners darker, a soft reflection high on the left. */
-.glass {
-  position: absolute;
-  inset: 0;
-  z-index: 5;
-  pointer-events: none;
-  border-radius: inherit;
-  background:
-    radial-gradient(120% 70% at 18% 4%, rgba(255, 255, 255, 0.035), transparent 55%),
-    radial-gradient(ellipse 75% 70% at 50% 50%, transparent 62%, rgba(0, 0, 0, 0.32) 100%);
-  box-shadow:
-    inset 0 0 0 1px rgba(255, 255, 255, 0.035),
-    inset 0 0 48px 6px rgba(0, 0, 0, 0.55);
-}
-/* in a lit room small text (labels, channel numbers, dates, the clock,
-   the foot links, the line under the chat) is full ink with a slightly
-   firmer light halo, so it clears 4.5:1 over the pale picture */
-@media (prefers-color-scheme: light) {
-  .links .link, .chat-note { opacity: 1; }
-  .mini { color: color-mix(in srgb, var(--ink) 88%, transparent); }
-  :is(.label, .osd-clock, .links, .chat-note, .tl-when, .tl-label, .card-meta) {
-    text-shadow: 0 0 1.5px rgba(255, 255, 255, 0.95), 0 0 6px rgba(255, 255, 255, 0.7);
-  }
-}
-@media (prefers-color-scheme: light) {
-  .glass {
-    background:
-      radial-gradient(120% 70% at 18% 4%, rgba(255, 255, 255, 0.16), transparent 55%),
-      radial-gradient(ellipse 75% 70% at 50% 50%, transparent 62%, rgba(40, 55, 80, 0.14) 100%);
-    box-shadow: inset 0 0 0 1px rgba(20, 30, 50, 0.08), inset 0 0 44px 4px rgba(40, 55, 80, 0.18);
-  }
-}
-
-/* The on screen display. The guide is a panel of darker glass on the
-   picture, composed like a TV's channel guide: a header strip with the
-   name and the time, a line about David, the channels in sections with
-   their logos in one column, the open one on a selection bar, and the
-   links at the foot. */
-
-.osd {
-  position: absolute;
+.rail {
+  position: fixed;
   z-index: 2;
-  top: var(--inset);
-  left: var(--inset);
-  bottom: var(--inset);
-  width: var(--panel-w);
-  pointer-events: none;
+  inset: 0 auto 0 var(--side);
+  width: 200px;
+  padding: var(--gap) 0 calc(var(--gap) - 8px);
+  line-height: 24px;
 }
-.osd-panel {
-  pointer-events: auto;
-  max-height: 100%;
-  overflow-y: auto;
-  /* a column, so a long history shrinks and scrolls in its own space
-     and the links always stay at the foot */
-  display: flex;
-  flex-direction: column;
-  scrollbar-width: none;
-  padding: 16px 8px 8px;
-  text-shadow: var(--body-glow);
-}
-.osd-panel > * { flex: none; }
-.osd-panel > #crt-history-slot { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; }
-/* never smaller than its label and two rows */
-.osd-panel > #crt-history-slot:has(.crt-history[data-on]) { min-height: 116px; }
-.osd-panel .name { text-shadow: var(--glow); }
-.osd-panel::-webkit-scrollbar { display: none; }
-
-.osd-top {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 0 12px 10px;
-  border-bottom: 1px solid var(--rule);
-}
-.name { font-size: 15px; line-height: 24px; font-weight: 700; }
-.osd-clock { color: var(--ink); font-size: 13px; font-variant-numeric: tabular-nums; letter-spacing: 0.02em; }
-.bio { padding: 12px 12px 0; color: var(--soft); font-size: 14px; line-height: 22px; }
-
-.lists { margin-top: 16px; display: grid; gap: 14px; }
-.label {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 0 12px 4px;
-  color: var(--ink);
-  font-size: 11px;
-  line-height: 16px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-.label::after { content: ''; flex: 1; height: 1px; background: var(--rule); }
-
-/* a channel: number, name, and the bar that marks it */
-.channel {
-  display: grid;
-  grid-template-columns: 28px 1fr auto;
-  align-items: center;
-  min-height: 32px;
-  padding: 0 10px 0 12px;
-  border-radius: 9px;
-  color: var(--ink);
-  transition: background-color var(--quick) var(--ease), color var(--quick) var(--ease), box-shadow var(--quick) var(--ease);
-}
-/* A project's mark at text size (Mini in Media.tsx): monochrome phosphor
-   a touch dimmer than the text at rest, crisp (no glow, which smears at
-   this size), its brand colour on hover. It bends with the layer. */
-.mini {
-  display: inline-flex;
-  flex: none;
-  width: 17px;
-  height: 17px;
-  color: color-mix(in srgb, var(--ink) 80%, transparent);
-  transition: color var(--quick) var(--ease);
-}
-.mini .plogo { --plogo-size: 17px; }
-/* the wordmark-only marks read small at this size; bring them up to the others */
-.mini .lg-digital-enterprise { transform: scale(1.18); }
+/* on Work the headline has the name */
+.rail a, .ask, .foot a { transition: color 200ms var(--ease), opacity 300ms var(--ease); }
+.nav { position: absolute; top: var(--top); left: 0; }
+.nav li a, .reach li a, .ask { display: flex; align-items: center; gap: 12px; height: 32px; color: var(--soft); white-space: nowrap; }
+.nav li a[aria-current], .reach a[aria-current] { color: var(--ink); }
+/* you are here */
+.at { position: absolute; left: -20px; top: 13px; width: 7px; height: 7px; border-radius: 50%; background: var(--ink); }
+.index { position: absolute; top: calc(var(--top) + 176px); left: 0; width: 184px; font-size: 14px; line-height: 20px; }
+.index a { display: block; padding: 4px 0; color: var(--soft); }
+.index a[aria-current] { color: var(--ink); }
+/* the way back, above a project's title */
+.backto { display: inline-flex; align-items: center; gap: 8px; margin: -4px 0 28px -1px; padding: 6px 0; font-size: 15px; line-height: 20px; color: var(--soft); transition: color 300ms var(--ease); }
+.backto .icon { transition: transform 400ms var(--ease); }
+@media (hover: hover) { .backto:hover { color: var(--ink); } .backto:hover .icon { transform: translateX(-3px); } }
+.js .backto { animation: clear 500ms var(--ease) both; }
+html.back .backto { animation: none; }
+.reach { position: absolute; bottom: calc(var(--gap) - 4px); left: 0; }
+.ask { margin-bottom: 16px; color: var(--ink); }
+.reach .icon, .foot .icon { transition: transform 400ms var(--ease); }
 @media (hover: hover) {
-  .channel:hover { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--link) 70%, transparent); }
-  :is(.channel:not(.active), a.card, .tl-name):hover .mini { color: var(--tint, var(--link)); }
+  .rail a:hover, .foot a:hover { color: var(--ink); }
+  .reach a:hover .icon, .ask:hover .icon, .mute:hover .icon { transform: translateY(-2px); }
 }
-/* the open channel in inverse video, the way a set marks its selection */
-.channel.active { background: var(--link); color: var(--screen); text-shadow: none; box-shadow: 0 0 14px color-mix(in srgb, var(--link) 45%, transparent); }
-.channel.active .mini, .channel.active .x { color: var(--screen); opacity: 1; }
-.channel .x { color: var(--soft); }
-.channel:focus-visible { outline-offset: -1px; border-radius: 9px; }
 
-.link {
-  color: var(--link);
-  transition: color var(--brand) var(--ease), opacity var(--quick) var(--ease);
+/* ---------- the page ---------- */
+
+.page { width: var(--col); margin-left: var(--left); padding: var(--top) 0 0; }
+.page > div > * { transition: opacity 180ms linear, transform 240ms cubic-bezier(0.4, 0, 1, 1); }
+
+/* leaving: all but what travels on goes */
+[data-leaving] > div > *, [data-leaving] > footer { pointer-events: none; }
+[data-leaving] .head, [data-leaving] .cap, [data-leaving] .group > h2, [data-leaving] .facts,
+[data-leaving] .prose, [data-leaving] .rows, [data-leaving] .onward, [data-leaving] .foot, [data-leaving] .sheet, [data-leaving] .plate:not(.kept) { opacity: 0; filter: blur(4px); transition: opacity 110ms linear, filter 110ms linear; }
+
+.head.big { --head: clamp(40px, 4.3vw, 62px); }
+.head { font-size: var(--head); font-weight: 500; line-height: 1.1; letter-spacing: -0.028em; }
+.head h1 { max-width: 100%; text-wrap: balance; }
+.head .soft { color: var(--faint); max-width: 22em; text-wrap: balance; }
+/* word by word, out of a soft blur */
+.w { display: inline-block; }
+.js .w { animation: clear 480ms var(--ease) both; animation-delay: calc(var(--i) * 22ms); }
+@keyframes clear { from { opacity: 0; filter: blur(6px); } }
+
+/* grain over the page while it comes in */
+.grain {
+  position: fixed; inset: 0; z-index: 30; pointer-events: none; opacity: 0;
+  background-image: var(--noise);
+  background-size: 180px;
 }
-@media (hover: hover) { .link:hover { opacity: 0.72; } }
-
-.links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 16px;
-  margin-top: 16px;
-  padding: 12px 12px 6px;
-  border-top: 1px solid var(--rule);
-  font-size: 14px;
+.js .grain { animation: grain 420ms linear both; }
+@keyframes grain {
+  0% { opacity: 0.16; background-position: 0 0; }
+  33% { background-position: 37px 91px; }
+  66% { background-position: 113px 23px; }
+  100% { opacity: 0; background-position: 61px 149px; }
 }
-/* the foot links read as the guide's own text, lit up on hover */
-.links .link { color: var(--ink); opacity: 0.94; }
-@media (hover: hover) { .links .link:hover { color: var(--link); opacity: 1; } }
+@media (prefers-color-scheme: dark) { .grain { filter: invert(1); } }
 
-/* The article, on the screen beside the guide. It lies under the field,
-   which blanks to reveal it. */
+/* ---------- lists ---------- */
 
-.article {
+.group { margin-top: 160px; }
+.head + .group { margin-top: 112px; }
+.group > h2 { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; font-size: 20px; line-height: 32px; font-weight: 500; letter-spacing: -0.01em; scroll-margin-top: var(--gap); }
+.group > h2 a { display: flex; align-items: center; gap: 12px; }
+.group > h2 span { font-weight: 400; color: var(--soft); }
+.group > h2 .mark { color: var(--ink); }
+.year { margin-left: auto; font-variant-numeric: tabular-nums; }
+.group > h2 .year { font-size: 16px; letter-spacing: 0; }
+
+.work { display: grid; gap: 120px; }
+.tile a { display: block; }
+.cap { display: flex; align-items: center; gap: 12px; margin-top: 16px; }
+.cap h2, .cap h3 { flex: none; font-weight: 500; }
+.cap .line { flex: 1; color: var(--soft); text-wrap: pretty; }
+.side { position: relative; flex: none; color: var(--soft); font-variant-numeric: tabular-nums; transition: transform 400ms var(--ease), color 200ms var(--ease); }
+.side .icon { position: absolute; right: 0; top: 4px; opacity: 0; transform: translateX(-4px); transition: opacity 240ms var(--ease), transform 400ms var(--ease); }
+@media (hover: hover) {
+  .tile a:hover .side, .tile a:focus-visible .side { transform: translateX(-28px); color: var(--ink); }
+  .tile a:hover .side .icon, .tile a:focus-visible .side .icon { opacity: 1; transform: translateX(28px); }
+}
+.onward { margin-top: 160px; font-size: var(--head); line-height: 1.1; font-weight: 500; letter-spacing: -0.028em; }
+.onward a { display: inline-flex; align-items: center; gap: 0.3em; color: var(--faint); transition: color 240ms var(--ease); }
+.onward .icon { width: 0.62em; height: 0.62em; transition: transform 500ms var(--ease); }
+@media (hover: hover) { .onward a:hover { color: var(--ink); } .onward a:hover .icon { transform: translateX(8px); } }
+
+/* ---------- a project's picture ---------- */
+
+.slot { position: relative; aspect-ratio: 1600 / 1094; }
+/* a small cross at each corner of a picture */
+.slot::after {
+  content: ''; position: absolute; inset: -6px; pointer-events: none; background: var(--line);
+  --x: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='13' height='13'%3E%3Cpath d='M6 0h1v13H6zM0 6h13v1H0z'/%3E%3C/svg%3E");
+  mask: var(--x) top left / 13px no-repeat, var(--x) top right / 13px no-repeat, var(--x) bottom left / 13px no-repeat, var(--x) bottom right / 13px no-repeat;
+}
+.plate { position: relative; width: 100%; height: 100%; overflow: hidden; background: var(--b); transition: opacity 170ms linear; }
+.flying { position: fixed; z-index: 5; top: 0; left: 0; will-change: transform, width, height; }
+/* behind each screen: the company's colours as soft light, pooled in
+   two corners and lifted in a third, under a fine film grain */
+.field {
+  position: absolute; inset: 0;
+  background:
+    radial-gradient(70% 80% at 8% 12%, color-mix(in srgb, var(--r2) 85%, transparent), transparent 70%),
+    radial-gradient(65% 75% at 96% 92%, color-mix(in srgb, var(--r2) 70%, transparent), transparent 72%),
+    radial-gradient(50% 55% at 78% 6%, color-mix(in srgb, var(--r1) 90%, #fff 10%), transparent 70%),
+    radial-gradient(60% 60% at 20% 100%, var(--r1), transparent 70%);
+}
+.field::before {
+  content: ''; position: absolute; inset: 0; opacity: 0;
+  background: radial-gradient(circle 340px at var(--mx, 50%) var(--my, 50%), color-mix(in srgb, var(--r1) 70%, #fff 30%), transparent 70%);
+  transition: opacity 500ms var(--ease);
+}
+@media (prefers-color-scheme: dark) { .field::before { background: radial-gradient(circle 340px at var(--mx, 50%) var(--my, 50%), color-mix(in srgb, var(--r2) 60%, #fff 6%), transparent 70%); } }
+.field::after {
+  content: ''; position: absolute; inset: 0;
+  background: var(--noise) 0 0 / 160px; opacity: 0.32; mix-blend-mode: multiply;
+}
+/* hovering a picture: the light pools under the pointer, the grain
+   shimmers, and one sheet of light crosses the glass */
+@media (hover: hover) {
+  .tile a:hover .field::before { opacity: 1; }
+  .tile a:hover .field::after { animation: shimmer 360ms steps(3) infinite; }
+  .tile a:hover .window::before { background-position: 0% 0; transition: background-position 950ms cubic-bezier(0.22, 1, 0.36, 1); }
+}
+@keyframes shimmer { 33% { background-position: 47px 83px; } 66% { background-position: 101px 29px; } 100% { background-position: 13px 131px; } }
+.window::before {
+  /* one slow glint across the glass on hover: a wide, soft diagonal light,
+     faint enough that it reads as light on the glass, not a film */
+  content: ''; position: absolute; z-index: 2; inset: 0; pointer-events: none;
+  background: linear-gradient(112deg, transparent 36%, rgb(255 255 255 / 0.05) 42%, rgb(255 255 255 / 0.13) 47.5%, rgb(255 255 255 / 0.16) 50%, rgb(255 255 255 / 0.13) 52.5%, rgb(255 255 255 / 0.05) 58%, transparent 64%) 100% 0 / 300% 100% no-repeat;
+}
+@media (prefers-color-scheme: dark) { .field::after { filter: invert(1); mix-blend-mode: screen; opacity: 0.14; } }
+
+/* 9% of the picture on every side */
+.window {
   position: absolute;
-  top: 0;
-  left: var(--side);
-  bottom: 0;
-  width: var(--col);
-  overflow-x: hidden;
-  overflow-y: auto;
-  background: var(--screen);
-  overscroll-behavior: contain;
-  scrollbar-width: none;
-  text-shadow: var(--body-glow);
-}
-.article::-webkit-scrollbar { display: none; }
-.article-head .name, .article .sub, .stats dt { text-shadow: var(--glow); }
-
-/* Opening, the article eases in behind the picture's sweeping edge;
-   closing, it eases back as the picture covers it. Transitions, so a
-   change of mind midway turns around from wherever it is. */
-.article { transform: translateX(-12px); transition: transform var(--sweep) var(--ease-in); }
-.stage.is-open .article { transform: none; transition: transform var(--sweep) var(--ease-out); }
-
-/* Switching, one short move in place, staggered so two articles' text is
-   never readable at once: what is replaced (a copy, held at its scroll)
-   fades out fast with a slight lift, from however visible it was, and
-   the new content then fades and rises in. */
-.article.swap-in .article-inner { animation: art-in var(--t-small) var(--ease-out) 80ms both; }
-.stage .article.is-leaving { pointer-events: none; transition: none; background: none; }
-.article.is-leaving .article-inner { animation: art-out var(--t-micro) var(--ease-in) both; }
-@keyframes art-in { from { opacity: 0; transform: translateY(6px); } }
-@keyframes art-out { from { opacity: var(--from, 1); } to { opacity: 0; transform: translateY(-4px); } }
-.article img, .article video, .article .compare { text-shadow: none; }
-
-.article-inner {
-  width: var(--col);
-  padding: 0 40px 72px 0;
-}
-
-/* The article's head stays at the top while it scrolls: the mark and
-   title, and Close with its key on the right, the same control as the
-   chat's New chat and Close. The article fades out under it. Hovering
-   Close dims the article a touch, a hint of the exit. */
-.article-head {
-  position: sticky;
-  top: 0;
-  z-index: 2;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-right: -8px;
-  padding: 30px 0 14px;
-  background: var(--screen);
-}
-/* the article fades out under the head instead of meeting it at a line */
-.article-head::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 100%;
-  height: 28px;
-  background: linear-gradient(to bottom, var(--screen), transparent);
-  pointer-events: none;
-}
-.article-head .name { flex: 1; min-width: 0; font-weight: 700; display: flex; align-items: center; gap: 10px; }
-.article-head .mini { color: var(--link); transition: color var(--brand) var(--ease); }
-.art-close, .art-ctl {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 32px;
-  padding: 0 10px 0 12px;
-  border: 0;
-  border-radius: 9px;
-  background: none;
-  box-shadow: inset 0 0 0 1px var(--rule);
-  color: var(--ink);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 700;
-  text-shadow: inherit;
-  cursor: pointer;
-  transition: box-shadow var(--t-micro) var(--ease-out), color var(--t-micro) var(--ease-out);
-}
-.art-close kbd { font: inherit; font-size: 11px; font-weight: 500; color: var(--soft); letter-spacing: 0.04em; }
-@media (hover: hover) { :is(.art-close, .art-ctl):hover { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--link) 75%, transparent), 0 0 12px color-mix(in srgb, var(--link) 20%, transparent); } }
-:is(.art-close, .art-ctl):focus-visible { outline: 1.5px solid var(--link); outline-offset: 2px; }
-.art-back { display: none; }
-/* touch: no tap flash, no double tap delay, and the screen's chrome is
-   not selectable by a stray long press (the article and chat are) */
-.tube { -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; }
-.tube :is(.article, .crt-slot .msg, textarea, .sheet-text) { -webkit-user-select: text; user-select: text; }
-.tube :is(a, button, textarea, input) { touch-action: manipulation; }
-.article-inner > :not(.article-head) { transition: opacity var(--t-micro) var(--ease-out); }
-@media (hover: hover) { .article-inner:has(.art-close:hover) > :not(.article-head) { opacity: 0.96; } }
-
-/* The resume, the PDF itself as a sheet of paper on the screen, scaled to
-   the column (Panel.tsx's Sheet). Paper is a touch dimmer on a dark
-   screen so it does not glare. */
-/* a page needs more width than a column of text to be read, so the
-   resume takes more of the split (the chat keeps at least 400px) */
-.stage.is-doc { --col: clamp(340px, calc(var(--room) - 420px), 820px); }
-/* Narrow desktops and an iPad held sideways: a slimmer guide, and the
-   column gives way to the chat first, so the chat panel keeps a usable
-   width (about 300px or more) */
-@media (min-width: 1000px) and (max-width: 1199px) {
-  :root { --panel-w: 240px; --inset: 18px; --col: clamp(320px, min(calc(var(--room) * 0.5), calc(var(--room) - 330px)), 680px); }
-  .stage.is-doc { --col: clamp(320px, calc(var(--room) - 330px), 820px); }
-}
-.sheet-bar { margin: 0 0 14px; }
-.sheet-open { display: none; }
-@media (max-width: 999px) { .sheet-open { display: inline-flex; } }
-.sheet {
-  position: relative;
-  container-type: inline-size;
-  width: 100%;
-  margin-bottom: 20px;
-  border-radius: 3px;
-  background: #eceef1;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 10px 30px rgba(0, 0, 0, 0.35);
-  overflow: hidden;
-  text-shadow: none;
-}
-.sheet img { position: absolute; inset: 0; width: 100%; height: 100%; }
-/* the invisible lines over the art, for selection and find in page */
-.sheet-text { position: absolute; inset: 0; }
-.sheet-text > * {
-  position: absolute;
-  margin: 0;
-  color: transparent;
-  font: inherit;
-  font-family: Georgia, serif;
-  font-weight: 400;
-  line-height: 1.15;
-  white-space: pre;
-  transform-origin: 0 0;
-  cursor: text;
-}
-.sheet-text ::selection, .sheet-text::selection { background: color-mix(in srgb, var(--link) 35%, transparent); color: transparent; }
-@media (prefers-color-scheme: light) { .sheet { background: #fff; box-shadow: 0 1px 2px rgba(20, 30, 50, 0.18), 0 10px 30px rgba(20, 30, 50, 0.14); } }
-.sheet-link { position: absolute; border-radius: 2px; }
-.sheet-link:hover { background: color-mix(in srgb, #2a5dcc 12%, transparent); }
-.sheet-link:focus-visible { outline: 1.5px solid #2a5dcc; outline-offset: 1px; }
-.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
-
-.article p { margin-top: 16px; max-width: 620px; }
-.article .sub { margin-top: 40px; font-size: inherit; font-weight: 700; }
-.article .sub + p { margin-top: 8px; }
-/* the resume's entries (data/resume.js): a title line, then its points */
-.article .role { margin-top: 22px; color: var(--muted); }
-.article .role strong { color: var(--ink); font-weight: 700; }
-.article .sub + .role { margin-top: 10px; }
-.article .points { max-width: 620px; margin: 8px 0 0; padding-left: 18px; list-style: disc; }
-.article .points li { margin-top: 6px; padding-left: 2px; }
-.article .points li::marker { color: var(--muted); }
-.meta-line { color: var(--muted); }
-.meta-line a { color: var(--link); transition: color var(--brand) var(--ease); }
-@media (hover: hover) { .meta-line a:hover { opacity: 0.72; } }
-
-.stats {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: 16px;
-  margin: 32px 0 8px;
-  padding: 20px 0;
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
-}
-.stats dt { font-size: 24px; line-height: 32px; font-weight: 700; color: var(--ink); }
-.stats dd { margin: 4px 0 0; color: var(--muted); font-size: 13px; line-height: 18px; }
-
-.shot { margin-top: 24px; }
-.shot + .shot { margin-top: 32px; }
-.shot figcaption { margin-top: 8px; color: var(--muted); font-size: 13px; line-height: 20px; }
-
-.frame {
-  position: relative;
-  display: block;
-  width: 100%;
-  padding: 0;
-  border: 0;
-  overflow: hidden;
-  border-radius: 6px;
-  background: rgba(127, 127, 127, 0.08);
-  cursor: zoom-in;
-}
-.frame img, .frame video { width: 100%; height: 100%; object-fit: cover; }
-/* a video's first frame as a picture under it, so the slot is never
-   black; the video fades in over it once it is actually playing (with
-   reduced motion it shows at once, with its controls) */
-.frame-poster { position: absolute; inset: 0; }
-.frame video { position: relative; transition: opacity var(--quick) var(--ease); }
-.frame video:not(.is-live):not([controls]) { opacity: 0; }
-.frame::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px var(--line); pointer-events: none; }
-.frame.tall { border-radius: 14px; }
-.shot > .frame.tall { max-width: 200px; }
-.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: start; }
-
-/* Before and after. The before image is clipped to the handle. */
-
-.compare {
-  position: relative;
-  overflow: hidden;
-  border-radius: 6px;
-  background: rgba(127, 127, 127, 0.08);
-  user-select: none;
-  touch-action: pan-y;
-}
-.compare img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top; }
-.compare-before { position: absolute; inset: 0; clip-path: inset(0 calc(100% - var(--x)) 0 0); }
-.compare-handle {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: var(--x);
-  width: 2px;
-  margin-left: -1px;
-  background: #fff;
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.18);
-  pointer-events: none;
-}
-.compare-handle::after {
-  content: '';
-  position: absolute;
+  left: 9%;
+  right: 9%;
   top: 50%;
-  left: 50%;
-  width: 28px;
-  height: 28px;
-  margin: -14px 0 0 -14px;
-  border-radius: 50%;
-  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M6 4.5 2.5 8 6 11.5M10 4.5 13.5 8 10 11.5' fill='none' stroke='%230a0d13' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 14px no-repeat;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  background: var(--fill);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.07), 0 2px 4px rgb(0 0 0 / 0.05), 0 24px 48px -16px rgb(0 0 0 / 0.22);
+  transform: translateY(-50%);
+  transition: transform 600ms var(--ease), opacity 400ms var(--ease), filter 500ms var(--ease);
 }
-.compare-tag {
-  position: absolute;
-  bottom: 10px;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: rgba(10, 13, 19, 0.72);
-  color: #e9eef6;
-  font-size: 12px;
-  line-height: 20px;
-  pointer-events: none;
+/* the screen is behind glass: a fine lit edge along the top, a hairline
+   all round, and a faint reflection that drifts with the pointer. Nothing
+   lies over the picture as a film, so dark screens stay deep. */
+.window::after {
+  content: ''; position: absolute; inset: 0; z-index: 3; pointer-events: none;
+  background:
+    linear-gradient(90deg, transparent, rgb(255 255 255 / 0.6) 30%, rgb(255 255 255 / 0.6) 70%, transparent) top / 100% 1px no-repeat,
+    radial-gradient(ellipse 70% 45% at var(--gx, 30%) calc(var(--gy, 0%) * 0.25 - 10%), rgb(255 255 255 / 0.35), transparent 70%);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.07);
+  mix-blend-mode: soft-light;
+  transition: opacity 500ms var(--ease);
 }
-.compare-tag.left { left: 10px; }
-.compare-tag.right { right: 10px; }
-.compare input {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  opacity: 0;
-  cursor: ew-resize;
-  -webkit-appearance: none;
-  appearance: none;
+html.js .plate:not(.seen) .window { opacity: 0; filter: blur(12px); }
+.js .plate.seen .window { transition-delay: 60ms; }
+.js .plate.flying .window { transition: none; }
+@media (hover: hover) { .tile a:hover .window { transform: translateY(calc(-50% - 3px)); transition-delay: 0s; transition-duration: 600ms; } }
+.window img, .window video { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+.board, .walk, .scroll { position: relative; width: 100%; height: 100%; }
+.board .gap, .walk img { position: absolute; inset: 0; }
+.board .gap, .board .card { opacity: 0; }
+.board .card { position: absolute; border-radius: 0.55vw; will-change: transform; }
+.board .card img { position: absolute; inset: 0; }
+.walk img { opacity: 0; transition: opacity 700ms var(--ease); }
+.walk img.now { opacity: 1; }
+.scroll img { height: auto; }
+
+/* ---------- rows ---------- */
+
+.rows { border-bottom: 1px solid var(--line); }
+.row { display: grid; grid-template-columns: 20px minmax(120px, 1fr) minmax(0, 2.4fr) 112px; align-items: center; gap: 0 16px; padding: 16px 0; border-top: 1px solid var(--line); }
+.row strong { font-weight: 500; }
+.row > span:not(.mark) { color: var(--soft); transition: color 200ms var(--ease); }
+.row .year { text-align: right; }
+.row .mark, .row strong { transition: transform 400ms var(--ease); }
+@media (hover: hover) {
+  .row:hover > span { color: var(--ink); }
+  .row:hover .mark, .row:hover strong { transform: translateX(4px); }
 }
-.compare:has(input:focus-visible) { outline: 2px solid var(--link); outline-offset: 3px; }
 
-/* The screen, over the article; the article shows where the screen
-   has blanked. The canvas fills the box and the picture is anchored to
-   its right edge in the drawing (crt.ts). */
+/* ---------- a project ---------- */
 
-.main { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
-/* the static of a channel change (Static.tsx), over the picture and the
-   article, under the guide and the chat */
+.facts { display: flex; flex-wrap: wrap; gap: 8px 32px; margin: 32px 0 0; color: var(--soft); }
+.facts a { display: inline-flex; align-items: center; gap: 8px; color: var(--ink); }
+.facts .icon { transition: transform 400ms var(--ease); }
+@media (hover: hover) { .facts a:hover .icon { transform: translate(2px, -2px); } }
+@media (min-width: 900px) { .facts .of { display: none; } } /* the rail says it */
+.hero { margin-top: 64px; }
+.prose { padding-top: 96px; }
+.prose > p { max-width: var(--text); font-size: 16px; line-height: 28px; text-wrap: pretty; }
+.prose > p:first-child { font-size: 20px; line-height: 32px; letter-spacing: -0.006em; }
+.prose > p + p { margin-top: 24px; }
+.prose > h2 { max-width: var(--text); margin: 96px 0 16px; font-size: 20px; line-height: 32px; font-weight: 500; letter-spacing: -0.01em; scroll-margin-top: var(--gap); }
+.prose > .media { margin: 64px 0; }
+.prose > .media + .media { margin-top: 80px; }
+.prose > :last-child { margin-bottom: 0; }
+.link { text-decoration: underline; text-decoration-color: var(--faint); text-decoration-thickness: 1px; text-underline-offset: 3px; transition: text-decoration-color 200ms var(--ease); }
+.link:hover { text-decoration-color: currentColor; }
+figcaption { margin-top: 16px; font-size: 14px; line-height: 20px; color: var(--soft); }
+.stats { display: flex; flex-wrap: wrap; gap: 32px 64px; margin: 48px 0; }
+.stats dt { font-size: 40px; line-height: 48px; font-weight: 500; letter-spacing: -0.028em; font-variant-numeric: tabular-nums; }
+.stats dd { font-size: 14px; line-height: 20px; color: var(--soft); }
 
-.field { position: absolute; inset: 0; }
-.field canvas { position: absolute; top: 0; left: 0; }
+.shot { position: relative; display: block; width: 100%; overflow: hidden; background: var(--fill); }
+.shot::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px var(--edge); pointer-events: none; }
+.zoomable { cursor: zoom-in; transition: transform 500ms var(--ease); }
+.zoomable:active { transform: scale(0.99); }
+.shot img, .shot video { width: 100%; height: 100%; object-fit: cover; }
+.pair { display: flex; align-items: flex-start; gap: 32px; }
+.pair .shot { width: min(300px, calc(50% - 16px)); border-radius: 24px; }
 
-/* The chat's own styles live beside it, in chat/chat.css. */
+.compare { touch-action: pan-y; --x: 50%; }
+.compare img { position: absolute; inset: 0; user-select: none; }
+.compare .before { position: absolute; inset: 0; clip-path: inset(0 calc(100% - var(--x)) 0 0); }
+.bar { position: absolute; top: 0; bottom: 0; left: var(--x); width: 2px; margin-left: -1px; background: #fff; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.1); pointer-events: none; }
+.bar i { position: absolute; top: 50%; left: 50%; display: grid; place-items: center; width: 40px; height: 40px; margin: -20px; border-radius: 50%; color: #161615; background: #fff; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.08), 0 4px 12px rgb(0 0 0 / 0.16); transition: transform 400ms var(--ease); }
+.compare:active .bar i { transform: scale(0.96); }
+.compare input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; }
+.compare:has(input:focus-visible) { outline: 2px solid var(--ink); outline-offset: 4px; }
+.sides { display: flex; justify-content: space-between; }
+.next { margin-top: 160px; padding-top: 48px; border-top: 1px solid var(--line); }
+.next > h2 { font-weight: 400; color: var(--soft); }
+.tile { scroll-margin-top: var(--gap); }
 
-/* The plain pages (privacy, the resume, no signal) are styled in details.css */
+.zoom { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 48px; border: 0; background: var(--paper); cursor: zoom-out; animation: in 240ms var(--ease); }
+.zoom img { width: 100%; height: 100%; object-fit: contain; animation: grow 500ms var(--ease); }
+.zoom::backdrop { background: var(--paper); }
+.round { position: fixed; top: 16px; right: 16px; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--fill); color: var(--ink); }
+@keyframes in { from { opacity: 0; } }
+@keyframes grow { from { transform: scale(0.97); } }
 
-/* Text on the glass comes on with the picture, as the tube warms up,
-   rather than floating on a dark screen before it */
-.osd, .chat { animation: warm 240ms steps(3, end) 680ms backwards; }
-/* a browser that has been here before skips the power on (Base.astro):
-   the picture settles in for a moment and the text is there at once */
-html.seen :is(.osd, .chat) { animation: none; }
-html.seen .field { animation: fade var(--t-small) var(--ease-out) backwards; }
-@keyframes warm { from { opacity: 0; } 60% { opacity: 0.55; } }
+/* ---------- about, resume, privacy ---------- */
 
-/* Full size viewer */
+.head + .prose.plain { padding-top: 80px; }
+.head + div .facts { margin-top: 32px; }
+.sheet { position: relative; max-width: 864px; margin-top: 48px; background: #fff; box-shadow: 0 0 0 1px var(--edge); overflow: hidden; }
+.sheet img { width: 100%; }
+.sheet a { position: absolute; }
 
-dialog.viewer { max-width: min(94vw, 1600px); max-height: 92vh; padding: 0; border: 0; background: transparent; overflow: visible; cursor: zoom-out; }
-dialog.viewer:focus-visible { outline: none; }
-dialog.viewer img { max-height: 92vh; width: auto; margin: 0 auto; border-radius: 8px; }
-dialog.viewer::backdrop { background: color-mix(in srgb, var(--panel) 94%, transparent); }
-/* the picture switches on like a set: a bright line opening out; and
-   off the same way, folding back to a line as the glass behind dims */
-dialog.viewer[open] img { animation: set-on var(--calm) var(--ease) both; }
-dialog.viewer[open]::backdrop { animation: fade var(--calm) var(--ease) both; }
-dialog.viewer.closing img { animation: set-off var(--t-small) var(--ease-in) both; }
-dialog.viewer.closing::backdrop { animation: fade-out var(--t-small) var(--ease-in) both; }
-@keyframes set-on {
-  from { transform: scale(0.96, 0.004); filter: brightness(2.6); opacity: 0.6; }
-  45% { transform: scale(1, 0.06); filter: brightness(2); opacity: 1; }
-  to { transform: none; filter: none; opacity: 1; }
+.foot { display: flex; justify-content: space-between; align-items: center; margin-top: 160px; padding: 24px 0 40px; color: var(--soft); font-size: 14px; line-height: 24px; }
+.foot ul { display: none; }
+
+/* ---------- small screens: the rail is a line at the top ---------- */
+
+@media (max-width: 899px) {
+  :root { --gap: 20px; --side: 20px; --left: 0px; --top: 64px; --head: clamp(32px, 8.6vw, 44px); }
+  .rail { position: relative; inset: auto; width: auto; padding-left: var(--gap); display: grid; grid-template-columns: 1fr auto; align-items: start; row-gap: 24px; padding: 20px var(--gap) 0; }
+  .nav { position: relative; top: auto; left: auto; grid-column: 1; grid-row: 1; }
+  .nav ul { display: flex; gap: 16px; }
+  .nav li a { font-size: 15px; }
+  .nav li a { height: 40px; }
+  .at, .index, .reach li:not(.sound-control), .reach .mute > span:last-child { display: none; }
+  .reach .mute { width: 44px; height: 44px; justify-content: center; margin: -2px -12px 0 0; }
+  .reach { position: static; grid-column: 2; grid-row: 1; }
+  .ask { height: 40px; margin: 0 -8px 0 0; padding: 0 8px; gap: 8px; }
+  .ask > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .page { width: auto; padding: 48px var(--gap) 0; }
+  .head + .group { margin-top: 72px; }
+  .group { margin-top: 104px; }
+  .group > h2 { margin-bottom: 16px; }
+  .work { gap: 72px; }
+  .cap { flex-wrap: wrap; gap: 0 8px; margin-top: 12px; }
+  .cap h2, .cap h3 { flex: 1; }
+  .cap .line { flex: 0 0 100%; order: 2; }
+  .onward { margin-top: 104px; }
+  .window { left: 6%; right: 6%; }
+  .slot { aspect-ratio: 1600 / 1180; }
+  .row { grid-template-columns: 20px 1fr auto; }
+  .row > span:not(.mark):not(.year) { grid-column: 2 / -1; grid-row: 2; }
+  .facts { margin-top: 24px; gap: 8px 24px; }
+  .hero { margin-top: 40px; }
+  .prose, .head + .prose.plain { padding-top: 56px; }
+  .prose > p:first-child { font-size: 20px; line-height: 30px; }
+  .prose > h2 { margin-top: 72px; }
+  .prose > .media { margin: 40px 0; }
+  .pair { gap: 16px; }
+  .pair .shot { width: calc(50% - 8px); border-radius: 16px; }
+  .stats { gap: 24px 40px; }
+  .next { margin-top: 104px; padding-top: 32px; }
+  .zoom { padding: 0; }
+  .foot { margin-top: 104px; padding: 16px 0 32px; border-top: 1px solid var(--line); align-items: flex-start; }
+  .foot ul { display: grid; gap: 0; }
+  .foot a { display: flex; align-items: center; gap: 12px; height: 40px; }
 }
-@keyframes set-off {
-  from { transform: none; filter: none; opacity: 1; }
-  55% { transform: scale(1, 0.006); filter: brightness(2.4); opacity: 1; }
-  to { transform: scale(0.02, 0.004); filter: brightness(3); opacity: 0; }
+/* a short window drops the list of parts before the way to reach me */
+@media (min-width: 900px) and (max-height: 740px) {
+  .index { display: none; }
+  :root { --top: clamp(32px, 100vh - 410px, 120px); }
 }
-@keyframes fade-out { to { opacity: 0; } }
-
-@keyframes fade { from { opacity: 0; } }
-
-/* Phones and narrow windows. The guide fills the screen, the chat is a
-   bar along its bottom, and an article takes it over by a channel change. */
-
-@media (max-width: 999px) {
-  :root { --pad: 8px; --radius: 22px; --inset: 12px; }
-  /* the tube clears the notch, the Dynamic Island and the home indicator */
-  .stage {
-    padding: max(var(--pad), env(safe-area-inset-top)) max(var(--pad), env(safe-area-inset-right)) max(var(--pad), env(safe-area-inset-bottom)) max(var(--pad), env(safe-area-inset-left));
-  }
-  /* The guide fills the screen and scrolls on its own, under the chat bar
-     at the bottom: its foot clears the bar, and it fades out before it.
-     Type is at least 15px and every row a 44px target. */
-  .osd { width: auto; right: var(--inset); bottom: 0; }
-  .osd-panel {
-    padding: 14px 8px calc(132px + env(safe-area-inset-bottom));
-    -webkit-overflow-scrolling: touch;
-    /* nothing shows behind the chat bar: the guide fades out above it,
-       and its last rows (chats, links) scroll up clear of it */
-    mask-image: linear-gradient(to bottom, #000 calc(100% - 128px - env(safe-area-inset-bottom)), transparent calc(100% - 88px - env(safe-area-inset-bottom)));
-  }
-  .name, .bio { font-size: 15px; line-height: 23px; }
-  /* the guide scrolls as a whole here, so History keeps its full height */
-  .osd-panel > #crt-history-slot { flex: none; }
-  .channel { min-height: 44px; font-size: 16px; }
-  .lists { gap: 18px; }
-  .links { gap: 0 4px; font-size: 15px; }
-  .links .link { display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; margin-left: -8px; }
-  /* an article comes up over the guide: a fade and a short rise */
-  .article {
-    inset: 0;
-    width: auto;
-    z-index: 4;
-    opacity: 0;
-    transform: translateY(12px);
-    visibility: hidden;
-    transition: opacity var(--t-small) var(--ease-in), transform var(--t-small) var(--ease-in), visibility 0s linear var(--t-small);
-  }
-  .stage.is-open .article { opacity: 1; transform: none; visibility: visible; transition: opacity var(--t-medium) var(--ease-out), transform var(--t-medium) var(--ease-out); }
-  .stage.is-open .article, .stage:not(.is-open) .article { animation: none; }
-  .under { z-index: 3; }
-  .article-inner { width: auto; max-width: 560px; margin: 0 auto; padding: 0 24px 64px; }
-  /* on phones the head is a back chevron and the title */
-  .art-close { display: none; }
-  .art-back {
-    display: grid;
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    margin-left: -12px;
-    padding: 0;
-    border: 0;
-    border-radius: 50%;
-    background: none;
-    color: var(--ink);
-    cursor: pointer;
-  }
-  .article-head { padding: 12px 0 10px; margin-right: 0; }
-  .article-inner p, .article-inner li { font-size: 16px; line-height: 26px; }
-  /* the resume's page fills the width; it can be pinched, or opened as a PDF */
-  .sheet-bar { display: flex; gap: 8px; }
+@media (min-width: 900px) and (max-height: 424px) {
+  .rail { overflow-y: auto; padding: var(--top) 0 24px; }
+  .nav, .reach { position: relative; inset: auto; margin-left: 20px; }
+  .reach { margin-top: 24px; }
 }
+
+/* ---------- smooth scrolling ---------- */
+html.lenis, html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+.lenis.lenis-smooth [data-lenis-prevent] { overscroll-behavior: contain; }
+.lenis.lenis-stopped { overflow: clip; }
+
+/* ---------- between pages ---------- */
+/* the old page blurs out as the new one blurs in, at the same moment; the
+   menu stays put; a shared picture glides from one place to the other */
+.rail { view-transition-name: rail; }
+::view-transition-old(rail) { display: none; }
+::view-transition-new(rail) { animation: none; }
+::view-transition-old(root) { animation: vt-out 240ms var(--ease) both; }
+::view-transition-new(root) { animation: vt-in 420ms var(--ease) both; }
+.vt-back::view-transition-old(root) { animation-duration: 160ms; }
+.vt-back::view-transition-new(root) { animation-duration: 260ms; }
+@keyframes vt-out { to { opacity: 0; filter: blur(8px); } }
+@keyframes vt-in { from { opacity: 0; filter: blur(8px); } }
+::view-transition-group(plate) { animation-duration: 640ms; animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
+::view-transition-old(plate), ::view-transition-new(plate) { height: 100%; object-fit: cover; animation-duration: 320ms; }
+
+/* ---------- going back ---------- */
+/* a page returned to is there as it was left: one short fade, no entrance */
+html.back .grain, .w.done { animation: none; }
+html.back .window { transition: none; }
+html.back .page > div:first-child { animation: settle 220ms var(--ease) both; }
+@keyframes settle { from { opacity: 0.35; } }
+
+/* ---------- small things ---------- */
+
+/* the address swaps its icon and label for a moment when copied */
+.swap { display: inline-grid; }
+.reach .swap > * { grid-area: 1 / 1; transition: opacity 200ms var(--ease), filter 200ms var(--ease), transform 300ms var(--ease); }
+.reach .swap > :last-child { opacity: 0; filter: blur(3px); transform: translateY(3px); }
+.reach .copied .swap > :first-child { opacity: 0; filter: blur(3px); transform: translateY(-3px); }
+.reach .copied .swap > :last-child { opacity: 1; filter: none; transform: none; }
+.copied { color: var(--ink); }
+.mute { display: flex; align-items: center; gap: 12px; height: 32px; padding: 0; border: 0; background: none; font: inherit; color: var(--soft); cursor: pointer; }
+@media (hover: hover) { .mute:hover { color: var(--ink); } }
+/* pressed things give a little */
+a, button { transition: color 200ms var(--ease), scale 160ms var(--ease); }
+.rail a:active, .rail button:active, .foot a:active, .onward a:active, .facts a:active, .index a:active { scale: 0.96; }
+.tile a:active .window { transform: translateY(-50%) scale(0.99); transition-duration: 160ms; }
+
+
+
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation: none !important; transition: none !important; }
-  /* the still picture redraws on its next check (crt.ts polls every
-     100ms), so the under layer waits for it rather than going first */
-  .stage:not(.is-open) .tube[data-gl] .under { transition: visibility 0s linear 200ms !important; }
+  .grain { display: none; }
+  .window::before { display: none; }
+  .tile a:hover .field::after { animation: none; }
+  .air i, .air b::after { animation: none; }
+  .air b::after { display: none; }
+  *, *::before, *::after { transition-duration: 0.01ms !important; transition-delay: 0s !important; animation-duration: 0.01ms !important; animation-delay: 0s !important; }
 }
 
+/* a motion piece fills the window; 1em is 1% of its width */
+.scene { position: absolute; inset: 0; overflow: hidden; container-type: size; font-size: 1cqw; line-height: 1.3; -webkit-font-smoothing: antialiased; }
+
+/* the Work page in two parts: a hairline across the column, the part's
+   name, what it holds in grey, and how many on the right */
+.group.part { margin-top: 120px; padding-top: 20px; border-top: 1px solid var(--edge); }
+.head + .group.part { margin-top: 96px; }
+.group.part > h2 { flex-wrap: wrap; column-gap: 12px; row-gap: 0; margin-bottom: 40px; }
+.group.part > h2 em { margin-left: auto; font-style: normal; font-weight: 400; font-size: 16px; color: var(--soft); font-variant-numeric: tabular-nums; }
+@media (max-width: 899px) {
+  .group.part { margin-top: 88px; padding-top: 16px; }
+  .head + .group.part { margin-top: 56px; }
+  .group.part > h2 { margin-bottom: 24px; }
+  .group.part > h2 span { flex-basis: 100%; order: 2; font-size: 16px; line-height: 24px; }
+}
+
+
+/* Small things. A picture comes in out of a soft blur once it has fully loaded. */
+html.js img[srcset]:not([data-ready]) { opacity: 0; filter: blur(10px); }
+html.js img[srcset] { transition: opacity 500ms var(--ease), filter 600ms var(--ease); }
+html.back img[srcset] { transition: none; }
+@media (prefers-reduced-motion: reduce) { html.js img[srcset] { filter: none !important; transition: opacity 200ms linear; } }
+
+/* The rule over each part of Work draws itself in from the left as it comes into view. */
+@supports (animation-timeline: view()) {
+  .group.part { border-top-color: transparent; position: relative; }
+  .group.part::before { content: ''; position: absolute; left: 0; right: 0; top: -1px; height: 1px; background: var(--edge); transform-origin: 0 50%; animation: rule linear both; animation-timeline: view(); animation-range: entry 10% entry 60%; }
+  @keyframes rule { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+  @media (prefers-reduced-motion: reduce) { .group.part::before { animation: none; } }
+}
+
+/* Type. Quotes hang outside the measure, lines in captions and rows never end on one word. */
+.prose > p, .head h1 { hanging-punctuation: first last; }
+.row span, .cap .line, .group.part > h2 span { text-wrap: pretty; }
+.facts, .row .year, .cap .side { font-variant-numeric: tabular-nums; }
+
+/* No texture anywhere (David, 2026-12-11): the paper, the tiles and the placeholders are flat.
+   Things arrive by blur and fade only, never sliding up. */
+body::after, .grain, .field::after, .pic.ph::after, .vveil::after { display: none !important; }
+
+/* Interaction cues stay local to the control. */
+.nav li a, .index li a { position: relative; transition: color 180ms var(--ease), scale 160ms var(--ease); }
+.nav li a::after, .index li a::after { content: ''; position: absolute; top: 50%; left: -17px; width: 5px; height: 5px; border-radius: 50%; background: currentColor; opacity: 0; scale: 0.5; transition: opacity 180ms var(--ease), scale 200ms var(--ease); }
+.nav li a::after { left: -19px; margin-top: -2px; }
+.index li a::after { margin-top: -2.5px; }
+.index a[aria-current]::after { opacity: 0.8; scale: 1; }
+@media (min-width: 900px) and (hover: hover) {
+  .nav li a:hover:not([aria-current])::after, .index li a:hover:not([aria-current])::after { opacity: 0.35; scale: 1; }
+}
+@media (max-width: 899px) {
+  .nav li a::after { left: 50%; top: 100%; margin: -3px 0 0 -2.5px; }
+  .nav a[aria-current]::after { opacity: 1; scale: 1; }
+  .nav li a { min-width: 40px; justify-content: center; }
+}
+.sound-icons { display: grid; }
+.sound-icons > svg { grid-area: 1/1; transition: opacity 180ms var(--ease), scale 240ms var(--ease), filter 200ms var(--ease); }
+.mute[aria-pressed=true] .sound-icons svg:last-child, .mute[aria-pressed=false] .sound-icons svg:first-child { opacity: 0; scale: .25; filter: blur(4px); }
+.tile a:focus-visible .window { transform: translateY(calc(-50% - 3px)); }
+.tile a:focus-visible, .wall a:focus-visible { outline-offset: 6px; }
+.compare .bar i { transition: transform 200ms var(--ease), box-shadow 200ms var(--ease); }
+.compare:has(input:focus-visible) .bar i, .compare:hover .bar i { box-shadow: 0 0 0 4px #ffffff50, 0 3px 14px #0003; }
+.zoom[open] img, .detail-view[open] figure > .pic { animation: clear 240ms var(--ease); }
+.detail-view .pic { position: relative; overflow: hidden; }
+html:has(.zoom[open]) { overflow: hidden; }
+@media (prefers-reduced-motion: reduce) {
+  .tile a:is(:hover,:focus-visible,:active) .window { transform: translateY(-50%); }
+  .wall a:hover :is(img,video,.moving), .rail :active { scale: 1; }
+  [data-reveal] { opacity: 1 !important; filter: none !important; }
+}
