@@ -20,35 +20,26 @@
   unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0309, U+0323, U+1EA0-1EF9, U+20AB;
 }
 
-/* the page's two edges, drawn faintly the whole height of the window,
-   over a little grain so the ground reads as paper, not flat colour */
+/* Fixed rules with a local highlight near the pointer. */
 .air { position: fixed; z-index: -1; inset: 0; overflow: hidden; pointer-events: none; }
 .air i {
   position: absolute; left: -20%; top: -30%; width: 90vw; height: 90vw; border-radius: 50%;
   background: radial-gradient(closest-side, rgb(255 255 255 / 0.7), transparent);
-  animation: drift 48s ease-in-out infinite alternate;
 }
-@keyframes drift { to { transform: translate(60vw, 40vh); } }
 .air b { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--fill); overflow: hidden; }
 .air b:nth-of-type(1) { left: calc(var(--side) - 48px); }
 .air b:nth-of-type(3) { left: calc(var(--left) - 40px); }  /* between the menu and the page */
 .air b:nth-of-type(2) { left: calc(var(--side) + var(--frame) + 48px); }
 .air b::after {
-  content: ''; position: absolute; left: 0; width: 1px; height: 160px; top: -160px;
-  background: linear-gradient(transparent, var(--line), transparent);
-  animation: glint 14s linear infinite;
+  content: ''; position: absolute; left: 0; top: -90px; width: 1px; height: 180px;
+  background: linear-gradient(transparent, var(--ink), transparent);
+  opacity: calc(var(--strength, 0) * 0.26);
+  transform: translateY(var(--cursor-y, 0px));
+  transition: opacity 180ms var(--ease);
 }
-.air b:nth-of-type(2)::after { animation-delay: -7s; }
-.air b:nth-of-type(3)::after { animation-delay: -11s; }
-@keyframes glint { 0% { top: -160px; } 40%, 100% { top: 100%; } }
+.air b[data-follow]::after { transition: opacity 180ms var(--ease), transform 140ms ease-out; }
 @media (prefers-color-scheme: dark) { .air i { background: radial-gradient(closest-side, rgb(255 255 255 / 0.035), transparent); } }
 @media (max-width: 899px) { .air b { display: none; } }
-body::after {
-  content: ''; position: fixed; z-index: -1; inset: 0; pointer-events: none;
-  background: var(--noise) 0 0 / 180px; opacity: 0.05;
-}
-@media (prefers-color-scheme: dark) { body::after { filter: invert(1); opacity: 0.04; } }
-
 /* nothing pushes the page aside any more; --push stays 0 */
 @property --push { syntax: '<length>'; inherits: true; initial-value: 0px; }
 
@@ -75,7 +66,7 @@ body::after {
   --text: 600px;
   --head: clamp(32px, 2.9vw, 42px);
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.35' numOctaves='1' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1.4 -.35'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -170,21 +161,6 @@ html.back .backto { animation: none; }
 .js .w { animation: clear 480ms var(--ease) both; animation-delay: calc(var(--i) * 22ms); }
 @keyframes clear { from { opacity: 0; filter: blur(6px); } }
 
-/* grain over the page while it comes in */
-.grain {
-  position: fixed; inset: 0; z-index: 30; pointer-events: none; opacity: 0;
-  background-image: var(--noise);
-  background-size: 180px;
-}
-.js .grain { animation: grain 420ms linear both; }
-@keyframes grain {
-  0% { opacity: 0.16; background-position: 0 0; }
-  33% { background-position: 37px 91px; }
-  66% { background-position: 113px 23px; }
-  100% { opacity: 0; background-position: 61px 149px; }
-}
-@media (prefers-color-scheme: dark) { .grain { filter: invert(1); } }
-
 /* ---------- lists ---------- */
 
 .group { margin-top: 160px; }
@@ -201,12 +177,10 @@ html.back .backto { animation: none; }
 .cap { display: flex; align-items: center; gap: 12px; margin-top: 16px; }
 .cap h2, .cap h3 { flex: none; font-weight: 500; }
 .cap .line { flex: 1; color: var(--soft); text-wrap: pretty; }
-.side { position: relative; flex: none; color: var(--soft); font-variant-numeric: tabular-nums; transition: transform 400ms var(--ease), color 200ms var(--ease); }
-.side .icon { position: absolute; right: 0; top: 4px; opacity: 0; transform: translateX(-4px); transition: opacity 240ms var(--ease), transform 400ms var(--ease); }
-@media (hover: hover) {
-  .tile a:hover .side, .tile a:focus-visible .side { transform: translateX(-28px); color: var(--ink); }
-  .tile a:hover .side .icon, .tile a:focus-visible .side .icon { opacity: 1; transform: translateX(28px); }
-}
+.side { display: inline-flex; align-items: center; gap: 6px; flex: none; color: var(--soft); transition: color 180ms var(--ease); }
+.side .icon { opacity: 0.55; transition: opacity 180ms var(--ease); }
+.tile a:is(:hover, :focus-visible) .side { color: var(--ink); }
+.tile a:is(:hover, :focus-visible) .side .icon { opacity: 1; }
 .onward { margin-top: 160px; font-size: var(--head); line-height: 1.1; font-weight: 500; letter-spacing: -0.028em; }
 .onward a { display: inline-flex; align-items: center; gap: 0.3em; color: var(--faint); transition: color 240ms var(--ease); }
 .onward .icon { width: 0.62em; height: 0.62em; transition: transform 500ms var(--ease); }
@@ -223,8 +197,7 @@ html.back .backto { animation: none; }
 }
 .plate { position: relative; width: 100%; height: 100%; overflow: hidden; background: var(--b); transition: opacity 170ms linear; }
 .flying { position: fixed; z-index: 5; top: 0; left: 0; will-change: transform, width, height; }
-/* behind each screen: the company's colours as soft light, pooled in
-   two corners and lifted in a third, under a fine film grain */
+/* Static company colours behind each screen. */
 .field {
   position: absolute; inset: 0;
   background:
@@ -233,31 +206,6 @@ html.back .backto { animation: none; }
     radial-gradient(50% 55% at 78% 6%, color-mix(in srgb, var(--r1) 90%, #fff 10%), transparent 70%),
     radial-gradient(60% 60% at 20% 100%, var(--r1), transparent 70%);
 }
-.field::before {
-  content: ''; position: absolute; inset: 0; opacity: 0;
-  background: radial-gradient(circle 340px at var(--mx, 50%) var(--my, 50%), color-mix(in srgb, var(--r1) 70%, #fff 30%), transparent 70%);
-  transition: opacity 500ms var(--ease);
-}
-@media (prefers-color-scheme: dark) { .field::before { background: radial-gradient(circle 340px at var(--mx, 50%) var(--my, 50%), color-mix(in srgb, var(--r2) 60%, #fff 6%), transparent 70%); } }
-.field::after {
-  content: ''; position: absolute; inset: 0;
-  background: var(--noise) 0 0 / 160px; opacity: 0.32; mix-blend-mode: multiply;
-}
-/* hovering a picture: the light pools under the pointer, the grain
-   shimmers, and one sheet of light crosses the glass */
-@media (hover: hover) {
-  .tile a:hover .field::before { opacity: 1; }
-  .tile a:hover .field::after { animation: shimmer 360ms steps(3) infinite; }
-  .tile a:hover .window::before { background-position: 0% 0; transition: background-position 950ms cubic-bezier(0.22, 1, 0.36, 1); }
-}
-@keyframes shimmer { 33% { background-position: 47px 83px; } 66% { background-position: 101px 29px; } 100% { background-position: 13px 131px; } }
-.window::before {
-  /* one slow glint across the glass on hover: a wide, soft diagonal light,
-     faint enough that it reads as light on the glass, not a film */
-  content: ''; position: absolute; z-index: 2; inset: 0; pointer-events: none;
-  background: linear-gradient(112deg, transparent 36%, rgb(255 255 255 / 0.05) 42%, rgb(255 255 255 / 0.13) 47.5%, rgb(255 255 255 / 0.16) 50%, rgb(255 255 255 / 0.13) 52.5%, rgb(255 255 255 / 0.05) 58%, transparent 64%) 100% 0 / 300% 100% no-repeat;
-}
-@media (prefers-color-scheme: dark) { .field::after { filter: invert(1); mix-blend-mode: screen; opacity: 0.14; } }
 
 /* 9% of the picture on every side */
 .window {
@@ -272,22 +220,9 @@ html.back .backto { animation: none; }
   transform: translateY(-50%);
   transition: transform 600ms var(--ease), opacity 400ms var(--ease), filter 500ms var(--ease);
 }
-/* the screen is behind glass: a fine lit edge along the top, a hairline
-   all round, and a faint reflection that drifts with the pointer. Nothing
-   lies over the picture as a film, so dark screens stay deep. */
-.window::after {
-  content: ''; position: absolute; inset: 0; z-index: 3; pointer-events: none;
-  background:
-    linear-gradient(90deg, transparent, rgb(255 255 255 / 0.6) 30%, rgb(255 255 255 / 0.6) 70%, transparent) top / 100% 1px no-repeat,
-    radial-gradient(ellipse 70% 45% at var(--gx, 30%) calc(var(--gy, 0%) * 0.25 - 10%), rgb(255 255 255 / 0.35), transparent 70%);
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.07);
-  mix-blend-mode: soft-light;
-  transition: opacity 500ms var(--ease);
-}
 html.js .plate:not(.seen) .window { opacity: 0; filter: blur(12px); }
 .js .plate.seen .window { transition-delay: 60ms; }
 .js .plate.flying .window { transition: none; }
-@media (hover: hover) { .tile a:hover .window { transform: translateY(calc(-50% - 3px)); transition-delay: 0s; transition-duration: 600ms; } }
 .window img, .window video { width: 100%; height: 100%; object-fit: cover; object-position: top; }
 .board, .walk, .scroll { position: relative; width: 100%; height: 100%; }
 .board .gap, .walk img { position: absolute; inset: 0; }
@@ -449,7 +384,7 @@ html.lenis, html.lenis body { height: auto; }
 
 /* ---------- going back ---------- */
 /* a page returned to is there as it was left: one short fade, no entrance */
-html.back .grain, .w.done { animation: none; }
+.w.done { animation: none; }
 html.back .window { transition: none; }
 html.back .page > div:first-child { animation: settle 220ms var(--ease) both; }
 @keyframes settle { from { opacity: 0.35; } }
@@ -474,10 +409,6 @@ a, button { transition: color 200ms var(--ease), scale 160ms var(--ease); }
 
 
 @media (prefers-reduced-motion: reduce) {
-  .grain { display: none; }
-  .window::before { display: none; }
-  .tile a:hover .field::after { animation: none; }
-  .air i, .air b::after { animation: none; }
   .air b::after { display: none; }
   *, *::before, *::after { transition-duration: 0.01ms !important; transition-delay: 0s !important; animation-duration: 0.01ms !important; animation-delay: 0s !important; }
 }
@@ -518,10 +449,6 @@ html.back img[srcset] { transition: none; }
 .row span, .cap .line, .group.part > h2 span { text-wrap: pretty; }
 .facts, .row .year, .cap .side { font-variant-numeric: tabular-nums; }
 
-/* No texture anywhere (David, 2026-12-11): the paper, the tiles and the placeholders are flat.
-   Things arrive by blur and fade only, never sliding up. */
-body::after, .grain, .field::after, .pic.ph::after, .vveil::after { display: none !important; }
-
 /* Interaction cues stay local to the control. */
 .nav li a, .index li a { position: relative; transition: color 180ms var(--ease), scale 160ms var(--ease); }
 .nav li a::after, .index li a::after { content: ''; position: absolute; top: 50%; left: -17px; width: 5px; height: 5px; border-radius: 50%; background: currentColor; opacity: 0; scale: 0.5; transition: opacity 180ms var(--ease), scale 200ms var(--ease); }
@@ -539,7 +466,6 @@ body::after, .grain, .field::after, .pic.ph::after, .vveil::after { display: non
 .sound-icons { display: grid; }
 .sound-icons > svg { grid-area: 1/1; transition: opacity 180ms var(--ease), scale 240ms var(--ease), filter 200ms var(--ease); }
 .mute[aria-pressed=true] .sound-icons svg:last-child, .mute[aria-pressed=false] .sound-icons svg:first-child { opacity: 0; scale: .25; filter: blur(4px); }
-.tile a:focus-visible .window { transform: translateY(calc(-50% - 3px)); }
 .tile a:focus-visible, .wall a:focus-visible { outline-offset: 6px; }
 .compare .bar i { transition: transform 200ms var(--ease), box-shadow 200ms var(--ease); }
 .compare:has(input:focus-visible) .bar i, .compare:hover .bar i { box-shadow: 0 0 0 4px #ffffff50, 0 3px 14px #0003; }

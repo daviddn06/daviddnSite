@@ -18,13 +18,59 @@ const OUT = [
 const ext = (u: string) => (u.startsWith('http') ? { target: '_blank', rel: 'noopener' } : {});
 const ROW = 32; /* one line of the menu */
 
+function FrameLines() {
+  const frame = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const lines = Array.from(frame.current!.querySelectorAll('b'));
+    const enabled = matchMedia('(min-width: 900px) and (any-hover: hover) and (prefers-reduced-motion: no-preference)');
+    let positions: number[] = [];
+    let active: HTMLElement | undefined;
+    const clear = () => {
+      active?.style.removeProperty('--strength');
+      active = undefined;
+    };
+    const measure = () => {
+      clear();
+      positions = enabled.matches ? lines.map(line => line.getBoundingClientRect().left) : [];
+    };
+    const move = (event: PointerEvent) => {
+      if (event.pointerType !== 'mouse' || !positions.length) return clear();
+      const distances = positions.map(x => Math.abs(x - event.clientX));
+      const distance = Math.min(...distances);
+      if (distance >= 112) return clear();
+
+      const line = lines[distances.indexOf(distance)];
+      if (line !== active) clear();
+      // Start at the entry point, then ease only while following the mouse.
+      line.toggleAttribute('data-follow', line === active);
+      active = line;
+      const t = 1 - distance / 112;
+      line.style.setProperty('--strength', String(t * t * (3 - 2 * t)));
+      line.style.setProperty('--cursor-y', event.clientY + 'px');
+    };
+    measure();
+    enabled.addEventListener('change', measure);
+    window.addEventListener('resize', measure);
+    window.addEventListener('pointermove', move, { passive: true });
+    document.documentElement.addEventListener('pointerleave', clear);
+    window.addEventListener('blur', clear);
+    return () => {
+      enabled.removeEventListener('change', measure);
+      window.removeEventListener('resize', measure);
+      window.removeEventListener('pointermove', move);
+      document.documentElement.removeEventListener('pointerleave', clear);
+      window.removeEventListener('blur', clear);
+    };
+  }, []);
+  return <div className="air" aria-hidden="true" ref={frame}><i /><b /><b /><b /></div>;
+}
+
 export function App({ path: first }: { path: string }) {
   const [path, setPath] = useState(first);
   const [leaving, setLeaving] = useState<string | null>(null);
   const [sound, setSoundState] = useState(true);
   const [copied, setCopied] = useState(false);
   const another = useAnother(); /* an answer is on the Ask page */
-  const [flash, setFlash] = useState(0);
   useEffect(() => setSoundState(soundOn()), []);
   const here = useRef(first), turn = useRef(0), busy = useRef(false);
   const page = useRef<HTMLElement>(null);
@@ -61,7 +107,7 @@ export function App({ path: first }: { path: string }) {
     const swap = () => {
       quick.back = back;
       document.documentElement.classList.toggle('back', back);
-      flushSync(() => { setPath(next); setLeaving(null); if (!back) setFlash((n) => n + 1); });
+      flushSync(() => { setPath(next); setLeaving(null); });
       quick.back = false;
       if (back) setTimeout(() => { if (me === turn.current) document.documentElement.classList.remove('back'); }, 400);
       jump(y);
@@ -117,28 +163,13 @@ export function App({ path: first }: { path: string }) {
       go(['/gallery/', '/about/'].includes(clean(a.pathname)) ? '/' : a.href);
     };
     const press = () => wake();
-    /* the glass on every screen in sight catches the pointer, from wherever it is */
-    let raf = 0, px = 0, py = 0;
-    const shine = () => {
-      raf = 0;
-      for (const w of document.querySelectorAll<HTMLElement>('.window')) {
-        const r = w.getBoundingClientRect();
-        if (r.bottom < 0 || r.top > innerHeight || !r.width) continue;
-        w.style.setProperty('--gx', `${((px - r.left) / r.width) * 100}%`);
-        w.style.setProperty('--gy', `${((py - r.top) / r.height) * 100}%`);
-        const f = w.parentElement!, q = f.getBoundingClientRect();
-        f.style.setProperty('--mx', `${px - q.left}px`); f.style.setProperty('--my', `${py - q.top}px`);
-      }
-    };
-    const move = (e: PointerEvent) => { if (e.pointerType !== 'mouse') return; px = e.clientX; py = e.clientY; raf ||= requestAnimationFrame(shine); };
     addEventListener('scroll', keep, { passive: true }); addEventListener('popstate', pop); document.addEventListener('click', click);
-    const glint = () => { raf ||= requestAnimationFrame(shine); };
-    addEventListener('pointermove', move, { passive: true }); addEventListener('scroll', glint, { passive: true }); addEventListener('pointerdown', press, true); addEventListener('keydown', press, true);
+    addEventListener('pointerdown', press, true); addEventListener('keydown', press, true);
     const end = () => { scroller.lenis?.destroy(); scroller.lenis = null; };
     return () => {
       motionPreference.removeEventListener('change', syncScroll);
       removeEventListener('scroll', keep); removeEventListener('popstate', pop); document.removeEventListener('click', click);
-      removeEventListener('pointermove', move); cancelAnimationFrame(raf); removeEventListener('scroll', glint); clearTimeout(t); end(); removeEventListener('pointerdown', press, true); removeEventListener('keydown', press, true);
+      clearTimeout(t); end(); removeEventListener('pointerdown', press, true); removeEventListener('keydown', press, true);
     };
   }, [go]);
 
@@ -170,10 +201,7 @@ export function App({ path: first }: { path: string }) {
             </ul>
           </div>
         </header>
-        {/* a little grain over things while they come in, gone in half a second */}
-        {/* faint light drifting over the ground, and a glint now and then down the page's edges */}
-        <div className="air" aria-hidden="true"><i /><b /><b /><b /></div>
-        <div className="grain" key={flash} aria-hidden="true" />
+        <FrameLines />
         <main className="page" id="page" ref={page} tabIndex={-1} data-leaving={leaving ? '' : undefined}>
           <div key={path}><Page path={path} /></div>
           <footer className="foot">
